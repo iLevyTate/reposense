@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 22
 
@@ -43,7 +43,7 @@ jobs:
       - name: Refresh the bundled example
         run: node scripts/reposense.mjs . --json --out public/demo.json
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
         with:
           # Turn Pages on if it is not already. Without this the first deploy
           # after a merge fails with "Get Pages site failed", and the fix is a
@@ -51,7 +51,7 @@ jobs:
           # pages: write, and the repository is public, so this exposes nothing
           # that was not already public.
           enablement: true
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: .
       - id: deploy
