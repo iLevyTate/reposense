@@ -60,15 +60,17 @@ before(async () => {
   });
 }, { timeout: 120000 });
 
-after(async () => {
-  // Always leave the last frame on disk. CI uploads it when the job fails,
-  // which is the difference between "a test failed" and seeing what the page
-  // actually looked like.
+async function saveLastFrame(target) {
+  if (!target || target.isClosed()) return;
   try {
-    await page?.screenshot({ path: join(dirname(fileURLToPath(import.meta.url)), 'last-state.png') });
+    await target.screenshot({ path: join(dirname(fileURLToPath(import.meta.url)), 'last-state.png') });
   } catch {
-    /* the page may already be gone; the screenshot is a convenience */
+    /* A missing screenshot must not hide a test failure. */
   }
+}
+
+after(async () => {
+  await saveLastFrame(page);
   await browser?.close();
   server?.kill();
 });
@@ -245,6 +247,10 @@ test('returning to the launch screen leaves it alive', async () => {
 });
 
 test('a phone-sized viewport gets a usable viewer', async () => {
+  // The desktop starfield still animates after Back. Release its SwiftShader
+  // context before the phone has to render the demo on the same runner.
+  await saveLastFrame(page);
+  await page.close();
   const phone = await browser.newPage({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -253,6 +259,7 @@ test('a phone-sized viewport gets a usable viewer', async () => {
   const phoneErrors = [];
   phone.on('pageerror', (e) => phoneErrors.push(String(e.message)));
   try {
+    assert.equal(browser.contexts().length, 1, 'only the phone renderer is active');
     await phone.goto(`${BASE}#/demo`, { waitUntil: 'domcontentloaded' });
     // A software rasteriser on a saturated runner can take a minute and a
     // half just to first paint at phone size; the budget reflects that.
@@ -279,6 +286,7 @@ test('a phone-sized viewport gets a usable viewer', async () => {
 
     assert.deepEqual(phoneErrors, [], 'no JavaScript errors on the phone viewport');
   } finally {
+    await saveLastFrame(phone);
     await phone.close();
   }
 });
